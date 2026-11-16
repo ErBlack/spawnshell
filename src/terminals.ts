@@ -43,13 +43,24 @@ function openLink(event: MouseEvent, uri: string) {
   if (event.metaKey) openUrl(uri);
 }
 
+interface Core {
+  _core: {
+    _coreBrowserService: { onDprChange(listener: () => void): unknown };
+    _renderService: {
+      dimensions: { css: { cell: { width: number; height: number } } };
+    };
+  };
+}
+
+function core(terminal: Terminal): Core["_core"] {
+  return (terminal as unknown as Core)._core;
+}
+
 function measure(terminal: Terminal): Size | undefined {
   const pane = terminal.element?.parentElement;
-  const screen = terminal.element?.querySelector<HTMLElement>(".xterm-screen");
-  const { rows, cols } = terminal;
-  if (!pane || !screen || rows < 1 || cols < 1) return undefined;
-  const cellHeight = screen.clientHeight / rows;
-  const cellWidth = screen.clientWidth / cols;
+  if (!pane) return undefined;
+  const { width: cellWidth, height: cellHeight } =
+    core(terminal)._renderService.dimensions.css.cell;
   if (cellHeight <= 0 || cellWidth <= 0) return undefined;
   const style = getComputedStyle(pane);
   const height =
@@ -90,11 +101,13 @@ export class Terminals {
       cursorStyle: "bar",
       cursorInactiveStyle: "bar",
       drawBoldTextInBrightColors: true,
+      scrollOnEraseInDisplay: true,
       allowTransparency: true,
       theme: THEME,
     });
     terminal.loadAddon(new WebLinksAddon(openLink));
     terminal.open(container);
+    core(terminal)._coreBrowserService.onDprChange(() => this.fit());
     terminal.resize(this.size.cols, this.size.rows);
     this.open.add(terminal);
     this.fit();

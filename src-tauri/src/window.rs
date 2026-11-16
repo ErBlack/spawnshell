@@ -86,7 +86,9 @@ pub fn toggle(app: &AppHandle) {
 
 pub fn position(app: &AppHandle) {
     on_main_thread(app, |app| {
-        if let Some(window) = main_window(app) {
+        if opened(app)
+            && let Some(window) = main_window(app)
+        {
             window.place_on_own_screen(height(app));
         }
     });

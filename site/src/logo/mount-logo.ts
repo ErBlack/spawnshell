@@ -35,6 +35,7 @@ export async function mountLogo(logo: HTMLElement, ground: HTMLElement) {
   };
 
   show(await resolveVariant(VARIANTS[index]));
+  await document.fonts.load('700 1em "Fira Code"');
   logo.dataset.ready = "";
   logo.addEventListener("pointerenter", prepare, { once: true });
   logo.addEventListener("click", async () => {

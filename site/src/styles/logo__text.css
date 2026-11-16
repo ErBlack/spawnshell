@@ -1,10 +1,6 @@
 .logo__text {
   display: block;
-  font-family: "Fira Code", monospace;
-  font-size: calc(100cqw / 61 / 0.6154);
-  font-weight: 700;
-  font-variant-ligatures: none;
-  line-height: calc(100cqh / 46);
+  color: var(--accent);
   white-space: pre;
   text-align: left;
 

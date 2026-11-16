@@ -2,6 +2,7 @@ import { GRID_SIZE } from "./grid/grid-size.ts";
 import type { Grid } from "./grid/load-grid.ts";
 
 const { rows: ROWS } = GRID_SIZE;
+const COLORED = !("GestureEvent" in window);
 
 export class TextLogo {
   private readonly text = new Text();
@@ -45,6 +46,7 @@ export class TextLogo {
     }
     this.text.data = lines.join("\n");
     for (const highlight of this.highlights.values()) highlight.clear();
+    if (!COLORED) return;
     for (const [key, spans] of runs) {
       let highlight = this.highlights.get(key);
       if (!highlight) {
