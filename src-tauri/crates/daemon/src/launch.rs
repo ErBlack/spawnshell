@@ -42,35 +42,30 @@ impl Hub {
         launch: Launch,
     ) -> Result<Spawned> {
         let (cwd, notice) = match launch.cwd {
-            Some(dir) if dir.is_dir() => (Some(dir), None),
-            Some(dir) => (None, Some(format!("{} no longer exists", dir.display()))),
-            None => (None, None),
+            Some(dir) if !dir.is_dir() => (
+                None,
+                format!(
+                    "\x1b[33m[Spawnshell: {} no longer exists, restore skipped]\x1b[0m\r\n",
+                    dir.display()
+                ),
+            ),
+            cwd => (cwd, String::new()),
         };
-        let restore = launch.restore.filter(|_| notice.is_none());
+        let restore = launch.restore.filter(|_| notice.is_empty());
 
-        let mut prelude = Vec::new();
-        if let Some(history) = &launch.history {
-            prelude.extend_from_slice(b"\x1bc");
-            prelude.extend_from_slice(history);
-            prelude.extend_from_slice(RESET_AFTER_HISTORY);
-        }
-        if let Some(notice) = &notice {
-            prelude.extend_from_slice(
-                format!("\x1b[33m[Spawnshell: {notice}, restore skipped]\x1b[0m\r\n").as_bytes(),
-            );
-        }
-        if launch.history.is_some() {
+        if let Some(history) = launch.history {
             let mut output = output.lock();
-            output.consume(&prelude);
-            let data = output.snapshot();
+            output.replay(history);
+            output.consume(RESET_AFTER_HISTORY);
+            output.consume(notice.as_bytes());
             if let Some(gui) = self.gui.lock().as_ref() {
                 let _ = gui.tx.send(Frame::Snapshot {
                     tab: id.to_string(),
-                    data,
+                    data: output.snapshot(),
                 });
             }
-        } else if !prelude.is_empty() {
-            output.lock().emit(&prelude);
+        } else if !notice.is_empty() {
+            output.lock().emit(notice.as_bytes());
         }
 
         let dir = cwd

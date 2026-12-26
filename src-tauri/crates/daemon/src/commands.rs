@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, mpsc};
 use std::thread;
+use std::time::Duration;
 
 use anyhow::{Result, bail, ensure};
 use platform::Size;
@@ -195,7 +196,7 @@ impl Hub {
         }
     }
 
-    fn attach(&self, id: &str, tx: &mpsc::Sender<Frame>) -> Result<()> {
+    fn attach(self: &Arc<Self>, id: &str, tx: &mpsc::Sender<Frame>) -> Result<()> {
         let output = {
             let state = self.state.lock();
             let tab = &state.tabs[state.find(id)?];
@@ -213,6 +214,22 @@ impl Hub {
             tab: id.to_string(),
             title: output.title().map(str::to_string),
         }));
+        if output.alternate() {
+            let hub = Arc::clone(self);
+            let id = id.to_string();
+            thread::spawn(move || {
+                for missing_rows in [1, 0] {
+                    thread::sleep(Duration::from_millis(50));
+                    let state = hub.state.lock();
+                    if let Ok(index) = state.find(&id)
+                        && let Some(proc) = &state.tabs[index].proc
+                    {
+                        let rows = state.size.rows.saturating_sub(missing_rows);
+                        let _ = proc.master.resize(Size::new(rows, state.size.cols));
+                    }
+                }
+            });
+        }
         Ok(())
     }
 

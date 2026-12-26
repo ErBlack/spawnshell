@@ -72,8 +72,7 @@ pub enum Key {
 fn value_name(value: &impl ValueEnum) -> String {
     value
         .to_possible_value()
-        .map(|value| value.get_name().to_owned())
-        .unwrap_or_default()
+        .map_or_default(|value| value.get_name().to_owned())
 }
 
 impl Key {

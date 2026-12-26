@@ -79,6 +79,12 @@ pub fn apply(app: &AppHandle, config: &Config) {
         }
         (previous, shared.shortcut.clone())
     };
+    if previous
+        .as_ref()
+        .is_none_or(|previous| previous.height != config.height)
+    {
+        crate::window::position(app);
+    }
     if registered.as_deref() != Some(config.shortcut.as_str()) {
         let (active, failure) =
             match crate::shortcut::apply(app, &config.shortcut, registered.as_deref()) {
@@ -105,8 +111,5 @@ pub fn apply(app: &AppHandle, config: &Config) {
                     .show(|_| {});
             }
         }
-    }
-    if previous.is_none_or(|previous| previous.height != config.height) {
-        crate::window::position(app);
     }
 }

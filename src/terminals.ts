@@ -122,6 +122,11 @@ export class Terminals {
     terminal.dispose();
   }
 
+  resize(terminal: Terminal) {
+    const { cols, rows } = this.size;
+    terminal.write("", () => terminal.resize(cols, rows));
+  }
+
   settled(): Promise<void> {
     return this.resized;
   }
@@ -147,8 +152,7 @@ export class Terminals {
     if (measured.rows === this.size.rows && measured.cols === this.size.cols)
       return;
     this.size = measured;
-    for (const terminal of this.open)
-      terminal.resize(measured.cols, measured.rows);
+    for (const terminal of this.open) this.resize(terminal);
     this.resized = reportFailure(
       commands.terminalResize(measured.rows, measured.cols),
     );

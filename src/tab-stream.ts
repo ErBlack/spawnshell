@@ -1,25 +1,31 @@
 import type { Terminal } from "@xterm/xterm";
 import { commands } from "./backend.ts";
 import { reportFailure } from "./report-failure.ts";
+import type { Terminals } from "./terminals.ts";
 
 const HIGH_WATER = 128 * 1024;
 const LOW_WATER = 16 * 1024;
 const DISCARD_LIMIT = 5 * 1024 * 1024;
 
+const MARK_START = 0;
+
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 export class TabStream {
   private readonly tab: string;
   private readonly terminal: Terminal;
+  private readonly terminals: Terminals;
   private queued = 0;
   private paused = false;
   private discarded = 0;
   private replaying = 0;
   private closed = false;
 
-  constructor(tab: string, terminal: Terminal) {
+  constructor(tab: string, terminal: Terminal, terminals: Terminals) {
     this.tab = tab;
     this.terminal = terminal;
+    this.terminals = terminals;
     terminal.onData((data) => this.write(encoder.encode(data)));
     terminal.onBinary((data) =>
       this.write(Uint8Array.from(data, (char) => char.charCodeAt(0))),
@@ -51,17 +57,35 @@ export class TabStream {
 
   private receive(message: Uint8Array) {
     if (this.closed) return;
-    const snapshot = message[0] === 1;
     const chunk = message.subarray(1);
-    if (this.queued > DISCARD_LIMIT) {
+    if (message[0] === 1) {
+      this.replaying++;
+      this.setPaused(true);
+      let from = 0;
+      let mark = chunk.indexOf(MARK_START);
+      while (mark >= 0) {
+        const end = chunk.indexOf(0x5c, mark);
+        const [rows, cols] = decoder
+          .decode(chunk.subarray(mark + 3, end - 1))
+          .split(";")
+          .map(Number);
+        this.terminal.write(chunk.subarray(from, mark), () =>
+          this.terminal.resize(cols, rows),
+        );
+        from = end + 1;
+        mark = chunk.indexOf(MARK_START, from);
+      }
+      this.terminal.write(chunk.subarray(from));
+      this.terminals.resize(this.terminal);
+      this.terminal.write("", () => {
+        this.replaying--;
+        this.written(0);
+      });
+    } else if (this.queued > DISCARD_LIMIT) {
       this.discarded += chunk.length;
     } else {
       this.queued += chunk.length;
-      if (snapshot) this.replaying++;
-      this.terminal.write(chunk, () => {
-        if (snapshot) this.replaying--;
-        this.written(chunk.length);
-      });
+      this.terminal.write(chunk, () => this.written(chunk.length));
       if (this.queued > HIGH_WATER) this.setPaused(true);
     }
   }

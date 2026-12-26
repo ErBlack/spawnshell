@@ -17,9 +17,9 @@ use serde::{Deserialize, Serialize};
 use super::Exit;
 use super::flow::{Gate, Wanted};
 use super::hub::{Hub, Restored, Tab};
-use super::modes::ProgramTitle;
 use super::notifications::TabNotification;
 use super::process::Ownership;
+use super::program_state::ProgramTitle;
 use super::save::restore_history;
 use crate::session::{self, TabEntry};
 
@@ -40,7 +40,6 @@ struct ManifestTab {
     #[serde(flatten)]
     entry: TabEntry,
     pinned: bool,
-    screen: String,
     #[serde(default)]
     alternate: bool,
     #[serde(default)]
@@ -113,7 +112,6 @@ fn manifest_tab(tab: &Tab) -> ManifestTab {
     ManifestTab {
         entry: tab.entry.clone(),
         pinned: tab.pinned,
-        screen: output.screen(),
         alternate: output.alternate(),
         modes: output.modes(),
         program_title: Some(output.program_title()),
@@ -197,15 +195,11 @@ pub(super) fn adopt(
         let output = hub.new_output(&adopted.entry.id, manifest.size);
         {
             let mut output = output.lock();
-            if adopted.alternate {
-                output.parser.process(b"\x1b[?1049h");
-            }
-            output.parser.process(adopted.screen.as_bytes());
-            output.restore_modes(&adopted.modes);
+            output.set_history(history.unwrap_or_default());
+            output.restore_modes(&adopted.modes, adopted.alternate);
             if let Some(title) = adopted.program_title {
                 output.restore_program_title(title);
             }
-            output.set_history(history.unwrap_or_else(|| adopted.screen.clone().into_bytes()));
         }
         let mut tab = Tab::new(adopted.entry, adopted.pinned, output);
         if let Some((pid, handle)) = adopted.process {

@@ -86,9 +86,7 @@ pub fn toggle(app: &AppHandle) {
 
 pub fn position(app: &AppHandle) {
     on_main_thread(app, |app| {
-        if opened(app)
-            && let Some(window) = main_window(app)
-        {
+        if let Some(window) = main_window(app) {
             window.place_on_own_screen(height(app));
         }
     });
@@ -102,7 +100,11 @@ pub fn setup_panel(app: &AppHandle) -> anyhow::Result<()> {
 }
 
 pub fn watch_screen_changes(app: &AppHandle) {
-    native::on_screen_change(app, position);
+    native::on_screen_change(app, |app| {
+        if opened(app) {
+            position(app);
+        }
+    });
 }
 
 pub fn watch_deactivation(app: &AppHandle) {

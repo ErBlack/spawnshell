@@ -110,6 +110,12 @@ export class TabManager {
 
     const before = this.selection.active;
     this.selection.update(items);
+    for (const [id, renaming] of this.renaming) {
+      const info = this.selection.find(id);
+      if (!info || renaming.settled || info.title === renaming.title)
+        this.renaming.delete(id);
+    }
+    this.onChange();
     for (const { id } of items) {
       let tab = this.tabs.get(id);
       if (!tab) {
@@ -126,13 +132,7 @@ export class TabManager {
       this.tabs.delete(id);
       this.titles.delete(id);
     }
-    for (const [id, renaming] of this.renaming) {
-      const info = this.selection.find(id);
-      if (!info || renaming.settled || info.title === renaming.title)
-        this.renaming.delete(id);
-    }
     this.switchFrom(before);
-    this.onChange();
   }
 
   clear() {

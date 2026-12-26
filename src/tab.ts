@@ -20,7 +20,7 @@ export class Tab {
     container.append(this.element);
     this.terminal = terminals.create(this.element);
     this.element.hidden = true;
-    this.stream = new TabStream(tab, this.terminal);
+    this.stream = new TabStream(tab, this.terminal, terminals);
     terminals.settled().then(() => this.stream.attach());
     this.terminal.onData((data) => {
       if (this.stopped && data === "\r") restart();

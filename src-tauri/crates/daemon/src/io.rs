@@ -138,7 +138,6 @@ mod tests {
 
     struct Run {
         collected: Arc<Mutex<Vec<u8>>>,
-        output: Arc<Mutex<Output>>,
         done: mpsc::Receiver<()>,
         gate: Gate,
         pid: Pid,
@@ -178,14 +177,13 @@ mod tests {
         let input = start_writer(&master).unwrap();
         let (done_tx, done) = mpsc::channel();
         let gate = Gate::default();
-        start_io(&master, Arc::clone(&output), gate.clone(), move || {
+        start_io(&master, output, gate.clone(), move || {
             let _ = done_tx.send(());
         })
         .unwrap();
 
         Run {
             collected,
-            output,
             done,
             gate,
             pid,
@@ -210,21 +208,6 @@ mod tests {
             .collect();
         let expected: Vec<u32> = (1..=COUNT).collect();
         assert_eq!(numbers, expected, "output reordered, dropped or duplicated");
-    }
-
-    #[test]
-    fn parser_tracks_the_screen() {
-        let session = run("printf 'ON SCREEN'");
-        session.wait();
-        assert!(
-            session
-                .output
-                .lock()
-                .parser
-                .screen()
-                .contents()
-                .contains("ON SCREEN")
-        );
     }
 
     #[test]

@@ -61,7 +61,7 @@ fn logger() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 fn setup_notifications(app: &AppHandle) {
     notifier::request_permission(|granted, error| {
         if !granted {
-            let reason = error.map(|error| format!(": {error}")).unwrap_or_default();
+            let reason = error.map_or_default(|error| format!(": {error}"));
             log::warn!("notifications are not allowed{reason}");
         }
     });

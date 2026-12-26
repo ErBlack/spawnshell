@@ -316,7 +316,6 @@ fn broken_pipe(error: &anyhow::Error) -> bool {
         .is_some_and(|error| error.kind() == io::ErrorKind::BrokenPipe)
 }
 
-#[must_use]
 pub fn run(version: &'static str, description: &str) -> ExitCode {
     let mut out = io::stdout().lock();
     let result = match Cli::command().version(version).try_get_matches() {
