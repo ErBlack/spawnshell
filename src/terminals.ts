@@ -39,6 +39,9 @@ for (const [name, color] of Object.entries(THEME)) {
   document.documentElement.style.setProperty(`--terminal-${name}`, color);
 }
 
+const URL_REGEX =
+  /[a-zA-Z][a-zA-Z0-9+.-]*:[/]{2}[^\s"'!*(){}|\\^<>`]*[^\s"':,.!?{}|\\^~[\]`()<>]/;
+
 function openLink(event: MouseEvent, uri: string) {
   if (event.metaKey) openUrl(uri);
 }
@@ -95,7 +98,7 @@ export class Terminals {
   create(container: HTMLElement): Terminal {
     const terminal = new Terminal({
       scrollback: this.scrollback,
-      linkHandler: { activate: openLink },
+      linkHandler: { activate: openLink, allowNonHttpProtocols: true },
       ...this.font,
       cursorBlink: true,
       cursorStyle: "bar",
@@ -105,7 +108,7 @@ export class Terminals {
       allowTransparency: true,
       theme: THEME,
     });
-    terminal.loadAddon(new WebLinksAddon(openLink));
+    terminal.loadAddon(new WebLinksAddon(openLink, { urlRegex: URL_REGEX }));
     terminal.open(container);
     core(terminal)._coreBrowserService.onDprChange(() => this.fit());
     terminal.resize(this.size.cols, this.size.rows);
